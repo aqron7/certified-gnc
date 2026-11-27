@@ -68,16 +68,34 @@ class AttitudePlant:
         return torch.tensor(self.inertia, dtype=like.dtype, device=like.device)
 
     def saturate(self, u: torch.Tensor) -> torch.Tensor:
-        return torch.clamp(u, -self.u_max, self.u_max)
+        """Per-axis clamp written with ReLUs so bound propagation handles it exactly."""
+        return u - torch.relu(u - self.u_max) + torch.relu(-u - self.u_max)
 
     def f(self, x: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
-        """Continuous-time vector field with saturated torque. x: (...,6), u: (...,3)."""
-        sigma, omega = x[..., :3], x[..., 3:]
-        J = self._J(x)
-        sigma_dot = 0.25 * (mrp_kinematics_matrix(sigma) @ omega.unsqueeze(-1)).squeeze(-1)
-        h = J * omega
-        omega_dot = (-torch.cross(omega, h, dim=-1) + self.saturate(u)) / J
-        return torch.cat([sigma_dot, omega_dot], dim=-1)
+        """Continuous-time vector field with saturated torque. x: (...,6), u: (...,3).
+
+        Written with slices, products and concatenation only (no matmul on state-dependent
+        matrices, no torch.cross) so that auto_LiRPA can bound it.
+        """
+        s1, s2, s3 = x[..., 0:1], x[..., 1:2], x[..., 2:3]
+        w1, w2, w3 = x[..., 3:4], x[..., 4:5], x[..., 5:6]
+        J1, J2, J3 = self.inertia
+        ss = s1 * s1 + s2 * s2 + s3 * s3
+        sw = s1 * w1 + s2 * w2 + s3 * w3
+        c = 1 - ss
+        # sigma x omega
+        x1 = s2 * w3 - s3 * w2
+        x2 = s3 * w1 - s1 * w3
+        x3 = s1 * w2 - s2 * w1
+        sd1 = 0.25 * (c * w1 + 2 * x1 + 2 * s1 * sw)
+        sd2 = 0.25 * (c * w2 + 2 * x2 + 2 * s2 * sw)
+        sd3 = 0.25 * (c * w3 + 2 * x3 + 2 * s3 * sw)
+        us = self.saturate(u)
+        # Euler: J w_dot = -(w x Jw) + u
+        wd1 = ((J2 - J3) * w2 * w3 + us[..., 0:1]) / J1
+        wd2 = ((J3 - J1) * w3 * w1 + us[..., 1:2]) / J2
+        wd3 = ((J1 - J2) * w1 * w2 + us[..., 2:3]) / J3
+        return torch.cat([sd1, sd2, sd3, wd1, wd2, wd3], dim=-1)
 
     def step(self, x: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
         """Forward-Euler step: the discrete-time system that is certified."""

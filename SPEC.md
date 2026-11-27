@@ -35,8 +35,25 @@ Find pi, V and the largest rho such that, with S_rho = {x in B : V(x) <= rho}:
 2. V(x_next) - (1 - kappa) V(x) <= 0 for all x in S_rho (decrease, kappa = 0.001 to 0.01)
 3. x_next in B for all x in S_rho                       (invariance inside the verified box)
 
-Then S_rho is a certified region of attraction of the origin. Conditions 2 and 3 are checked by
-auto_LiRPA with input branch-and-bound over B, restricted to sub-boxes that can intersect S_rho.
+Condition 2 is required outside a small terminal box E = {|x_i| <= delta_i} around the origin
+(linear relaxations cannot prove a non-strict inequality at a point where both sides vanish;
+standard practice since Chang et al. 2019). Certified statement: every trajectory starting in
+S_rho stays in S_rho and enters E in finite time. delta is reported with every result
+(default: 1/32 of the search box half-width). Conditions are checked by auto_LiRPA (CROWN) with
+input branch-and-bound, restricted to sub-boxes that can intersect S_rho. Where decrease holds,
+V(x_next) <= rho follows, so the explicit V(x_next) <= rho check is only needed inside E.
+
+Implementation notes found while building the verifier (Prompt 2):
+- The textbook PD Lyapunov function V = 1/2 w^T J w + 2 kp ln(1 + |sigma|^2) has V_dot = -kd |w|^2,
+  zero on {w = 0}: stability is by LaSalle, not strict decrease, and in discrete time V increases
+  for one step there. It cannot be certified; the classical baseline is therefore the quadratic
+  V = x^T P x of the linearized closed loop (A^T P A - P = -I), certified on the nonlinear,
+  saturated system.
+- Bounding V(x_next) - V(x) directly loses the cancellation between two nearly equal quadratics.
+  For quadratic V the verifier uses the exact identity
+  V(x_next) - V(x) = -x^T Q x + 2 (A x)^T P n + n^T P n,  n = x_next - A x,
+  bounding the residual n (CROWN handles its linear part exactly) against the exact box minimum
+  of x^T Q x. The neural V needs an analogous treatment near the origin (Prompt 6 risk).
 
 ## 4. Modules and contracts
 
