@@ -21,6 +21,7 @@ lyapunov:
   - 32
   eps: 0.01
   local_quadratic: true
+  p0_scale: 0.1
 baseline_lqr:
   q_sigma: 10.0
   q_omega: 1.0

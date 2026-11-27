@@ -43,7 +43,9 @@ def build(cfg):
         A = I6 + plant.dt * (Ac + Bc @ K)
         P = dlyap(A, I6)
         rho_box = float((hi.double() ** 2 / torch.linalg.inv(P).diagonal()).min())
-        P0 = P / rho_box          # level 1 of x^T P0 x touches the box
+        # level 1 of x^T P0 x touches the box when p0_scale = 1; smaller values leave room for the
+        # neural term to shape a larger, non-ellipsoidal level set
+        P0 = cfg["lyapunov"].get("p0_scale", 1.0) * P / rho_box
     V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi,
                        P0=P0, local=P0 is not None)
     return plant, pi, V, -hi, hi
