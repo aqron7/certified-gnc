@@ -1,7 +1,0 @@
-/usr/local/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
-  warnings.warn(
-/home/user/certified-gnc/src/cgnc/verify/run_baseline.py:67: ResourceWarning: unclosed file <_io.TextIOWrapper name='configs/attitude.yaml' mode='r' encoding='utf-8'>
-  cfg = yaml.safe_load(open(args.config))
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-rho=2.2895 (1.000 rho_box): counterexample 0 boxes 0.1s
-rho=1.1447 (0.500 rho_box): counterexample 0 boxes 0.0s
