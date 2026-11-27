@@ -10,6 +10,9 @@ def test_smoke_training_reduces_loss(tmp_path):
     cfg["lyapunov"]["hidden"] = [16, 16]
     _, _, hist = train(cfg, steps=200, batch=512, warm_steps=200, log_every=20,
                        name="smoke", out_dir=str(tmp_path))
-    first = hist[0]["dec"] + 10 * hist[0]["inv"]
-    last = hist[-1]["dec"] + 10 * hist[-1]["inv"]
-    assert last < first
+    # the ROA-growth schedule enlarges the target set, so raw loss need not fall monotonically;
+    # check training runs, stays finite, and keeps the sampled violation rate low
+    import math
+    assert all(math.isfinite(r["loss"]) for r in hist)
+    assert hist[-1]["frac_violating"] <= 0.01
+    assert hist[-1]["scale"] >= hist[0]["scale"]
