@@ -1,7 +1,9 @@
 """Neural controller pi(x) -> u (SPEC.md 4.2).
 
-pi(x) = u_max * tanh(net(x) - net(0)): pi(0) = 0 exactly and |pi_i| < u_max.
-ReLU MLP so that bound propagation stays tight.
+pi(x) = u_max * tanh((K x + net(x) - net(0)) / u_max): pi(0) = 0 exactly and |pi_i| < u_max.
+K is an optional fixed linear prior (e.g. LQR). With the residual's Jacobian at 0 penalised during
+training, the closed loop linearises to the prior's (fast, certifiable) local behaviour while the
+network reshapes the large-signal response. ReLU MLP so that bound propagation stays tight.
 """
 from __future__ import annotations
 
@@ -19,14 +21,26 @@ def mlp(nin: int, hidden, nout: int) -> nn.Sequential:
 
 
 class NeuralController(nn.Module):
-    def __init__(self, hidden=(32, 32), u_max: float = 0.1, nx: int = 6, nu: int = 3):
+    def __init__(self, hidden=(32, 32), u_max: float = 0.1, nx: int = 6, nu: int = 3, K=None):
         super().__init__()
         self.net = mlp(nx, hidden, nu)
         self.u_max = u_max
         self.register_buffer("x0", torch.zeros(1, nx))
+        self.register_buffer("K", torch.zeros(nu, nx) if K is None else torch.as_tensor(K).float())
+
+    def residual(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x) - self.net(self.x0)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.u_max * torch.tanh(self.net(x) - self.net(self.x0))
+        lin = x @ self.K.T.to(x.dtype)
+        return self.u_max * torch.tanh((lin + self.residual(x)) / self.u_max)
+
+    def residual_jacobian_at_zero(self) -> torch.Tensor:
+        """d residual / dx at x = 0 (shape nu x nx), differentiable w.r.t. parameters."""
+        x0 = self.x0.clone().requires_grad_(True)
+        r = self.residual(x0).squeeze(0)
+        rows = [torch.autograd.grad(r[i], x0, create_graph=True)[0].squeeze(0) for i in range(r.numel())]
+        return torch.stack(rows)
 
 
 def warm_start(controller: NeuralController, target, lo, hi, steps: int = 3000, n: int = 4096,

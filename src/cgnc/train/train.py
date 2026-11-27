@@ -17,7 +17,7 @@ import time
 import torch
 import yaml
 
-from cgnc.baselines.quadratic import LinearPolicy, pd_gain
+from cgnc.baselines.quadratic import LinearPolicy, dlqr, linear_plant, pd_gain
 from cgnc.dynamics import AttitudePlant
 from cgnc.models.controller import NeuralController, warm_start
 from cgnc.models.lyapunov import NeuralLyapunov
@@ -29,7 +29,14 @@ def build(cfg):
     plant = AttitudePlant(tuple(cfg["inertia"]), cfg["u_max"], cfg["dt"])
     s, w = cfg["sigma_box"], cfg["omega_box"]
     hi = torch.tensor([s, s, s, w, w, w])
-    pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"])
+    K = None
+    if cfg["controller"].get("prior", "none") == "lqr":
+        Ac, Bc = linear_plant(plant.inertia, plant.dt)
+        I6 = torch.eye(6, dtype=torch.float64)
+        q = cfg.get("baseline_lqr", {"q_sigma": 10.0, "q_omega": 1.0, "r": 100.0})
+        Qx = torch.diag(torch.tensor([q["q_sigma"]] * 3 + [q["q_omega"]] * 3, dtype=torch.float64))
+        K = dlqr(I6 + plant.dt * Ac, plant.dt * Bc, Qx, q["r"] * torch.eye(3, dtype=torch.float64))
+    pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"], K=K)
     V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi)
     return plant, pi, V, -hi, hi
 
@@ -42,8 +49,10 @@ def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_ever
     plant, pi, V, lo, hi = build(cfg)
     kappa = cfg.get("kappa", 0.001)
     delta = inner_frac * hi
-    pd = LinearPolicy(pd_gain(cfg["baseline_pd"]["kp"], cfg["baseline_pd"]["kd"])).float()
-    warm_start(pi, pd, lo, hi, steps=warm_steps, seed=seed)
+    if pi.K.abs().sum() == 0:
+        pd = LinearPolicy(pd_gain(cfg["baseline_pd"]["kp"], cfg["baseline_pd"]["kd"])).float()
+        warm_start(pi, pd, lo, hi, steps=warm_steps, seed=seed)
+    w_lin = cfg["controller"].get("w_lin", 0.0)
     sampler = Sampler(lo, hi, seed=seed)
     opt = torch.optim.Adam(list(pi.parameters()) + list(V.parameters()), lr=lr)
     scale = 0.3
@@ -60,6 +69,10 @@ def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_ever
                                           kappa=kappa)])
         xt = sampler.uniform(batch // 2, scale)
         loss, diag = certificate_loss(plant, pi, V, x, xt, lo, hi, delta, kappa=kappa)
+        if w_lin > 0:
+            jr = (pi.residual_jacobian_at_zero() ** 2).sum()
+            loss = loss + w_lin * jr
+            diag["jac_res"] = float(jr.detach())
         opt.zero_grad()
         loss.backward()
         opt.step()

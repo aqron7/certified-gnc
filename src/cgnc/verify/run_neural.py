@@ -33,7 +33,7 @@ def load(path):
     cfg = ck["cfg"]
     plant = AttitudePlant(tuple(cfg["inertia"]), cfg["u_max"], cfg["dt"])
     lo, hi = box(cfg)
-    pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"])
+    pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"], K=ck["pi"]["K"])
     V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi.float())
     pi.load_state_dict(ck["pi"])
     V.load_state_dict(ck["V"])
