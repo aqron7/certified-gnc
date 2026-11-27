@@ -64,7 +64,17 @@ def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_ever
         warm_start(pi, pd, lo, hi, steps=warm_steps, seed=seed)
     w_lin = cfg["controller"].get("w_lin", 0.0)
     sampler = Sampler(lo, hi, seed=seed)
-    opt = torch.optim.Adam(list(pi.parameters()) + list(V.parameters()), lr=lr)
+    params = list(pi.parameters())
+    if cfg["lyapunov"].get("fixed_quadratic", False):
+        # V = x^T P0 x only: zero the neural term and freeze V (learned controller, fixed certificate)
+        with torch.no_grad():
+            V.phi[-1].weight.zero_()
+            V.phi[-1].bias.zero_()
+        for p_ in V.parameters():
+            p_.requires_grad_(False)
+    else:
+        params += list(V.parameters())
+    opt = torch.optim.Adam(params, lr=lr)
     scale = 0.3
     os.makedirs(f"{out_dir}/runs", exist_ok=True)
     os.makedirs(f"{out_dir}/checkpoints", exist_ok=True)

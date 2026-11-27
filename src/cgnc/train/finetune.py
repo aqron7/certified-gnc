@@ -47,7 +47,13 @@ def main():
     kappa = cfg.get("kappa", 0.001)
     delta = ck["inner_frac"] * hi
     sampler = Sampler(lo, hi, buffer_size=200_000)
-    opt = torch.optim.Adam(list(pi.parameters()) + list(V.parameters()), lr=args.lr)
+    params = list(pi.parameters())
+    if cfg["lyapunov"].get("fixed_quadratic", False):
+        for p_ in V.parameters():
+            p_.requires_grad_(False)
+    else:
+        params += list(V.parameters())
+    opt = torch.optim.Adam(params, lr=args.lr)
     w_lin = cfg["controller"].get("w_lin", 0.0)
     for r in range(args.rounds):
         bad = falsify(plant, pi, V, sampler, delta, args.rho, kappa)
