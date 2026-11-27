@@ -37,7 +37,15 @@ def build(cfg):
         Qx = torch.diag(torch.tensor([q["q_sigma"]] * 3 + [q["q_omega"]] * 3, dtype=torch.float64))
         K = dlqr(I6 + plant.dt * Ac, plant.dt * Bc, Qx, q["r"] * torch.eye(3, dtype=torch.float64))
     pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"], K=K)
-    V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi)
+    P0 = None
+    if cfg["lyapunov"].get("local_quadratic", False) and K is not None:
+        from cgnc.baselines.quadratic import dlyap
+        A = I6 + plant.dt * (Ac + Bc @ K)
+        P = dlyap(A, I6)
+        rho_box = float((hi.double() ** 2 / torch.linalg.inv(P).diagonal()).min())
+        P0 = P / rho_box          # level 1 of x^T P0 x touches the box
+    V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi,
+                       P0=P0, local=P0 is not None)
     return plant, pi, V, -hi, hi
 
 

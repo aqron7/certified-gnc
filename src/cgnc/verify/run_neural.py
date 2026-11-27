@@ -34,9 +34,13 @@ def load(path):
     plant = AttitudePlant(tuple(cfg["inertia"]), cfg["u_max"], cfg["dt"])
     lo, hi = box(cfg)
     pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"], K=ck["pi"]["K"])
-    V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi.float())
+    local = bool(cfg["lyapunov"].get("local_quadratic", False))
+    V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi.float(),
+                       P0=ck["V"]["P0"] if local else None, local=local)
     pi.load_state_dict(ck["pi"])
     V.load_state_dict(ck["V"])
+    if local:
+        V.freeze()
     return cfg, plant, pi.double(), V.double(), lo, hi
 
 
@@ -48,11 +52,13 @@ def linear_gain(pi):
 def bisect(fn, lo, hi, iters, log):
     best = 0.0
     rho = hi
-    for _ in range(iters):
+    for k in range(iters):
         ok, info = fn(rho)
         log(f"  rho={rho:.5g}: {info}")
         if ok:
             best, lo = rho, rho
+            if k == 0:
+                break          # the upper end itself verified
         else:
             hi = rho
         rho = (lo + hi) / 2
