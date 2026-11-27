@@ -150,6 +150,7 @@ def verify_level(
     seed: int = 0,
     search_halfwidth: torch.Tensor | None = None,
     quadratic: tuple[torch.Tensor, torch.Tensor, float] | None = None,
+    inner_delta: torch.Tensor | None = None,
 ) -> VerifyResult:
     """Prove (inv) and (dec) on S_rho; see module docstring.
 
@@ -171,7 +172,7 @@ def verify_level(
         h = search_halfwidth.to(dtype)
         s_lo, s_hi = torch.maximum(lo, -h), torch.minimum(hi, h)
     # E = {|x_i| <= delta_i}; aligned with midpoint splits of the (symmetric) search box
-    delta = inner_frac * (s_hi - s_lo) / 2
+    delta = inner_frac * (s_hi - s_lo) / 2 if inner_delta is None else inner_delta.to(dtype)
     extra = None
     if quadratic is not None:
         A_lin, P_lin, q_min = quadratic

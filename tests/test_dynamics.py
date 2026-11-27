@@ -68,3 +68,11 @@ def test_pd_lyapunov_decreases_unsaturated():
     for _ in range(100):
         x = p.step(x, pd(x))
     assert pd.lyapunov(x, p.inertia) < v0
+
+
+def test_rollout_metrics_pd():
+    from cgnc.eval.monte_carlo import rollout_metrics, summarize
+    p = AttitudePlant()
+    x0 = torch.tensor([[0.1, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.2, 0.0, 0.1, 0.0, 0.0]])
+    s = summarize(rollout_metrics(p, PDController(), x0, steps=3000))
+    assert s["settled_fraction"] == 1.0 and s["effort_mean"] > 0
