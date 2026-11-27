@@ -38,6 +38,13 @@ def certified_volume_fraction(V, rho, lo, hi, n=1_000_000, seed=0):
     return frac, 1.96 * se
 
 
+def ellipsoid_volume_fraction(P, rho, lo, hi):
+    """Exact volume of {x^T P x <= rho} over the box volume (valid when it lies inside the box)."""
+    import math
+    vol = math.pi ** 3 / 6 * rho ** 3 / math.sqrt(float(torch.linalg.det(P)))
+    return vol / float(torch.prod(hi - lo))
+
+
 def setup(name, cfg):
     plant = AttitudePlant(tuple(cfg["inertia"]), cfg["u_max"], cfg["dt"])
     Ac, Bc = linear_plant(plant.inertia, plant.dt)
@@ -92,7 +99,9 @@ def main():
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True,
                             text=True).stdout.strip()
     print(json.dumps({"controller": args.controller, "rho": best, "rho_box": rho_box,
-                      "volume_fraction": frac, "volume_ci95": ci, "kappa": kappa,
+                      "volume_fraction": frac, "volume_ci95": ci,
+                      "volume_fraction_exact": ellipsoid_volume_fraction(P, best, lo, hi),
+                      "kappa": kappa,
                       "inner_box_halfwidth": delta if best > 0 else None,
                       "K": K.tolist(), "commit": commit,
                       "seconds": round(time.time() - t0, 1), "attempts": attempts}))
