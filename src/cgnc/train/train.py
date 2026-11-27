@@ -87,6 +87,10 @@ def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_ever
             writer.writerow(row)
             f.flush()
             hist.append(row)
+        if it % 500 == 0 and it > 0:
+            torch.save({"pi": pi.state_dict(), "V": V.state_dict(), "cfg": cfg, "scale": scale,
+                        "inner_frac": inner_frac, "step": it},
+                       f"{out_dir}/checkpoints/{name}.pt")
         if time_limit and time.time() - t0 > time_limit:
             break
     f.close()
