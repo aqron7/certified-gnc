@@ -9,7 +9,7 @@ from cgnc.models.lyapunov import NeuralLyapunov
 from cgnc.verify.crown import CertificateModule, ClosedLoop
 
 torch.manual_seed(0)
-HI = torch.tensor([0.4, 0.4, 0.4, 0.5, 0.5, 0.5])
+HI = torch.tensor([0.4, 0.4, 0.4, 0.5, 0.5, 0.5], dtype=torch.float32)
 LO = -HI
 
 
@@ -33,7 +33,7 @@ def test_lyapunov_positive_definite():
 
 
 def test_warm_start_fits_pd():
-    pi = NeuralController(u_max=0.1)
+    pi = NeuralController(u_max=0.1).float()
     pd = LinearPolicy(pd_gain(0.6, 1.0)).float()
     mse = warm_start(pi, pd, LO, HI, steps=600)
     assert mse < 1e-4

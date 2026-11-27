@@ -37,6 +37,8 @@ def build(cfg):
 def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_every=0,
           inner_frac=1 / 8, log_every=100, warm_steps=3000, time_limit=None, out_dir="."):
     torch.manual_seed(seed)
+    prev = torch.get_default_dtype()
+    torch.set_default_dtype(torch.float32)   # CLAUDE.md: float32 in training
     plant, pi, V, lo, hi = build(cfg)
     kappa = cfg.get("kappa", 0.001)
     delta = inner_frac * hi
@@ -77,6 +79,7 @@ def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_ever
     f.close()
     torch.save({"pi": pi.state_dict(), "V": V.state_dict(), "cfg": cfg, "scale": scale,
                 "inner_frac": inner_frac}, f"{out_dir}/checkpoints/{name}.pt")
+    torch.set_default_dtype(prev)
     return pi, V, hist
 
 

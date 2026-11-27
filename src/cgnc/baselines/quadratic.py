@@ -59,4 +59,4 @@ class LinearPolicy(nn.Module):
         self.register_buffer("K", K.double())
 
     def forward(self, x):
-        return x @ self.K.T
+        return x @ self.K.T.to(x.dtype)
