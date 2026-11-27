@@ -48,4 +48,4 @@ def warm_start(controller: NeuralController, target, lo, hi, steps: int = 3000, 
         opt.zero_grad()
         loss.backward()
         opt.step()
-    return float(loss)
+    return float(loss.detach())

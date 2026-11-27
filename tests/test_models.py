@@ -25,10 +25,11 @@ def test_controller_zero_and_bounded():
 
 
 def test_lyapunov_positive_definite():
-    V = NeuralLyapunov(eps=0.01)
+    V = NeuralLyapunov(eps=0.01, scale=HI)
     assert torch.allclose(V(torch.zeros(1, 6)), torch.zeros(1), atol=1e-7)
     x = rand_box(2000)
-    assert (V(x) >= 0.01 * (x * x).sum(-1) - 1e-6).all()
+    z = x / HI
+    assert (V(x) >= 0.01 * (z * z).sum(-1) - 1e-6).all()
 
 
 def test_warm_start_fits_pd():

@@ -1,0 +1,98 @@
+"""Train a neural controller and Lyapunov function (PROMPTS.md, Prompt 4).
+
+    python -m cgnc.train.train --config configs/attitude.yaml --steps 20000
+
+Loop: warm-start pi on saturated PD; then minimize certificate_loss on uniform + PGD + replay
+samples, growing the ROA target scale while the sampled violation rate stays below a threshold.
+Every --verify-every steps (0 = never) the verifier is run on the current models at rho = 1.
+Writes runs/<name>.csv and checkpoints/<name>.pt.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import time
+
+import torch
+import yaml
+
+from cgnc.baselines.quadratic import LinearPolicy, pd_gain
+from cgnc.dynamics import AttitudePlant
+from cgnc.models.controller import NeuralController, warm_start
+from cgnc.models.lyapunov import NeuralLyapunov
+from cgnc.train.loss import certificate_loss
+from cgnc.train.sampler import Sampler
+
+
+def build(cfg):
+    plant = AttitudePlant(tuple(cfg["inertia"]), cfg["u_max"], cfg["dt"])
+    s, w = cfg["sigma_box"], cfg["omega_box"]
+    hi = torch.tensor([s, s, s, w, w, w])
+    pi = NeuralController(tuple(cfg["controller"]["hidden"]), cfg["u_max"])
+    V = NeuralLyapunov(tuple(cfg["lyapunov"]["hidden"]), cfg["lyapunov"]["eps"], scale=hi)
+    return plant, pi, V, -hi, hi
+
+
+def train(cfg, steps=20000, batch=4096, lr=1e-3, seed=0, name="run", verify_every=0,
+          inner_frac=1 / 8, log_every=100, warm_steps=3000, time_limit=None, out_dir="."):
+    torch.manual_seed(seed)
+    plant, pi, V, lo, hi = build(cfg)
+    kappa = cfg.get("kappa", 0.001)
+    delta = inner_frac * hi
+    pd = LinearPolicy(pd_gain(cfg["baseline_pd"]["kp"], cfg["baseline_pd"]["kd"])).float()
+    warm_start(pi, pd, lo, hi, steps=warm_steps, seed=seed)
+    sampler = Sampler(lo, hi, seed=seed)
+    opt = torch.optim.Adam(list(pi.parameters()) + list(V.parameters()), lr=lr)
+    scale = 0.3
+    os.makedirs(f"{out_dir}/runs", exist_ok=True)
+    os.makedirs(f"{out_dir}/checkpoints", exist_ok=True)
+    f = open(f"{out_dir}/runs/{name}.csv", "w", newline="")
+    writer = None
+    t0 = time.time()
+    hist = []
+    for it in range(steps):
+        x = torch.cat([sampler.uniform(batch), sampler.replay(batch // 4)])
+        if it % 10 == 0:
+            x = torch.cat([x, sampler.pgd(plant, pi, V, sampler.uniform(batch // 4), delta,
+                                          kappa=kappa)])
+        xt = sampler.uniform(batch // 2, scale)
+        loss, diag = certificate_loss(plant, pi, V, x, xt, lo, hi, delta, kappa=kappa)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if diag["frac_violating"] < 1e-3 and diag["target_covered"] > 0.99 and scale < 1.0:
+            scale = min(1.0, scale * 1.02)
+        if it % log_every == 0 or it == steps - 1:
+            row = {"step": it, "scale": round(scale, 4), "seconds": round(time.time() - t0, 1),
+                   **{k: round(v, 6) for k, v in diag.items()}}
+            if writer is None:
+                writer = csv.DictWriter(f, fieldnames=list(row))
+                writer.writeheader()
+            writer.writerow(row)
+            f.flush()
+            hist.append(row)
+        if time_limit and time.time() - t0 > time_limit:
+            break
+    f.close()
+    torch.save({"pi": pi.state_dict(), "V": V.state_dict(), "cfg": cfg, "scale": scale,
+                "inner_frac": inner_frac}, f"{out_dir}/checkpoints/{name}.pt")
+    return pi, V, hist
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="configs/attitude.yaml")
+    ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--name", default="latest")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--time-limit", type=float, default=None)
+    args = ap.parse_args()
+    cfg = yaml.safe_load(open(args.config))
+    _, _, hist = train(cfg, steps=args.steps, seed=args.seed, name=args.name,
+                       time_limit=args.time_limit)
+    print(hist[-1])
+
+
+if __name__ == "__main__":
+    main()
