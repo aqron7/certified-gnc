@@ -54,9 +54,10 @@ def test_models_trace_through_auto_lirpa():
 
 def test_local_quadratic_lyapunov_is_exact_near_origin():
     P0 = torch.diag(torch.tensor([2.0, 2.0, 2.0, 1.0, 1.0, 1.0]))
-    V = NeuralLyapunov(eps=0.01, scale=HI, P0=P0, local=True).freeze()
-    x = 1e-4 * rand_box(100)
-    z = x / HI
+    V = NeuralLyapunov(eps=0.01, scale=HI, P0=P0, local=True).double().freeze()
+    x = 1e-4 * rand_box(100).double()
+    z = x / HI.double()
+    P0 = P0.double()
     quad = ((x @ P0) * x).sum(-1) + 0.01 * (z * z).sum(-1)
     assert torch.allclose(V(x), quad, rtol=1e-4, atol=1e-12)
-    assert (V(rand_box(500)) >= 0).all()
+    assert (V(rand_box(500).double()) >= 0).all()

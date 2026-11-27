@@ -40,10 +40,12 @@ class NeuralLyapunov(nn.Module):
         self.register_buffer("scale", torch.ones(nx) if scale is None else torch.as_tensor(scale, dtype=torch.float32))
 
     def local_jacobian(self) -> torch.Tensor:
-        z0 = self.x0.clone().requires_grad_(True)
-        out = self.phi(z0).squeeze(0)
-        rows = [torch.autograd.grad(out[i], z0, create_graph=True)[0].squeeze(0)
-                for i in range(out.numel())]
+        with torch.enable_grad():
+            z0 = self.x0.clone().requires_grad_(True)
+            out = self.phi(z0).squeeze(0)
+            create = torch.is_grad_enabled() and any(p.requires_grad for p in self.phi.parameters())
+            rows = [torch.autograd.grad(out[i], z0, create_graph=create, retain_graph=True)[0]
+                    .squeeze(0) for i in range(out.numel())]
         return torch.stack(rows)
 
     def freeze(self):
