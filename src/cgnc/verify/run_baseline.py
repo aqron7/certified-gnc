@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--iters", type=int, default=7)
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--max-boxes", type=int, default=20_000_000)
+    ap.add_argument("--rho-lo", type=float, default=0.0, help="already-verified level (resume)")
+    ap.add_argument("--rho-hi", type=float, default=None, help="already-failed level (resume)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     kappa = cfg.get("kappa", 0.001)
@@ -79,8 +81,10 @@ def main():
     lo, hi = box(cfg)
     rho_box = float((hi ** 2 / torch.linalg.inv(P).diagonal()).min())
     t0 = time.time()
-    lo_r, hi_r, best, attempts = 0.0, rho_box, 0.0, []
-    rho = hi_r
+    lo_r = args.rho_lo
+    hi_r = args.rho_hi if args.rho_hi is not None else rho_box
+    best, attempts = lo_r, []
+    rho = hi_r if lo_r == 0.0 else (lo_r + hi_r) / 2
     for _ in range(args.iters):
         r = verify_level(step, V, lo, hi, rho, kappa=kappa, timeout=args.timeout,
                          max_boxes=args.max_boxes,
@@ -91,7 +95,6 @@ def main():
               f"{r.seconds:.1f}s", flush=True)
         if r.ok:
             best, lo_r = rho, rho
-            delta = r.inner_box
         else:
             hi_r = rho
         rho = (lo_r + hi_r) / 2
@@ -102,7 +105,7 @@ def main():
                       "volume_fraction": frac, "volume_ci95": ci,
                       "volume_fraction_exact": ellipsoid_volume_fraction(P, best, lo, hi),
                       "kappa": kappa,
-                      "inner_box_halfwidth": delta if best > 0 else None,
+                      "inner_box_halfwidth_fraction": 1 / 32,
                       "K": K.tolist(), "commit": commit,
                       "seconds": round(time.time() - t0, 1), "attempts": attempts}))
 
