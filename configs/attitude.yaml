@@ -1,0 +1,10 @@
+# Plant: rigid spacecraft, MRP attitude error + body rates. Units: kg m^2, N m, rad/s, s.
+inertia: [1.0, 1.2, 0.8]
+u_max: 0.1            # per-axis torque saturation
+dt: 0.05              # forward-Euler step; this discrete system is what gets certified
+# Region of interest (box) for training and verification
+sigma_box: 0.4        # |sigma_i| <= 0.4  (sigma = tan(theta/4); 0.414 ~ 90 deg about one axis)
+omega_box: 0.5        # |omega_i| <= 0.5 rad/s
+baseline_pd: {kp: 0.6, kd: 1.0}
+controller: {hidden: [32, 32]}
+lyapunov: {hidden: [32, 32], eps: 0.01}
