@@ -71,6 +71,9 @@ Three verifier tricks:
   vertices and branches only on x (4-D).
 - **Structured decrease (exact).** V(x+) - V(x) = -x^T Q x + 2 (A x)^T P n + n^T P n, with
   n = x+ - A x. This is bounded against the exact box minimum of x^T Q x.
+- **Barrier-form corridor check (sound, sufficient).** For x in C and lambda >= 0,
+  g(x+) - lambda g(x) <= 0 implies g(x+) <= 0. A box passes row i if either the direct or a
+  barrier-form bound is nonpositive (lambda in verify.corridor_lambdas).
 - **Search box.** B is intersected with the exact bounding box of the ellipsoid {V <= rho}.
 
 Verifier: auto_LiRPA CROWN with input branch and bound, a fixed box and time budget per level,

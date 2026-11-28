@@ -12,10 +12,11 @@ baseline.
 - results/main.md: certified numbers with commit and config
 - docs/report.md: write-up
 
-Result: under an identical robust certificate, the learned controller certifies 4.1x the volume
-of LQR (2.8x the best LQR in an r sweep). It also never left the corridor in adversarial
-rollouts, where LQR did 0.6% of the time. Certified sets are still small (near the port);
-see the limitations in docs/report.md.
+Result: under an identical robust certificate, the learned controller certifies 61x the volume
+of LQR (60x the best LQR in an r sweep). Its certified approach reaches about 6 m along the
+corridor, against about 2 m for LQR. Each number is bracketed by a genuine counterexample. In
+adversarial rollouts it never left the corridor. LQR did, from 1% of the learned controller's
+certified set. Limitations are in docs/report.md.
 
     pip install -e ".[dev,verify]"
     python -m pytest -q

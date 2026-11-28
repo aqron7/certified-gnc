@@ -34,7 +34,7 @@ every disturbance in the bound, the verifier proves:
 Hence S_rho is robustly invariant, so the corridor is never left, and every trajectory reaches
 E in finite time.
 
-Two exact reformulations make this tractable:
+Three reformulations make this tractable:
 
 - **Disturbance vertices.** The next state is affine in the disturbance, the corridor and box
   conditions are linear, and V is convex. So the worst disturbance is always one of the 4
@@ -61,37 +61,46 @@ geometric bisection over rho.
 
 See results/main.md for the table with commit and budgets.
 
-| Controller | certified rho | certified volume / box |
-|---|---|---|
-| best LQR (r = 1e5, own V) | 0.155 | 1.8e-4 |
-| LQR r = 1e6 (shared V) | 0.184 | 1.2e-4 |
-| LQR + neural (shared V) | 0.400 | 5.1e-4 |
+| Controller | certified rho | first failing level | certified volume / box |
+|---|---|---|---|
+| best LQR (r = 1e5, own V) | 0.173 | 0.182 counterexample | 2.2e-4 |
+| LQR r = 1e6 (shared V) | 0.254 | 0.351 counterexample | 2.2e-4 |
+| LQR + neural (shared V) | 2.645 | 3.464 counterexample | 1.31e-2 |
 
-The learned controller's certified set is 4.1x LQR's under the identical certificate, and 2.8x
-the best LQR. LQR's limit is structural: sampling finds genuine corridor exits for LQR at
-V = 0.5 under the shared certificate, because LQR ignores the corridor. For the learned
-controller, the first sampled corridor exit is beyond V = 38. Its certified level is limited
-by the verifier budget. In rollouts from the whole corridor, LQR leaves the corridor in 0.6% of
-adversarial runs and the learned controller in none. From LQR's own certified set, the learned
-controller docks faster (median 70 s vs 116 s) with the same delta-v.
+The learned controller's certified set is 61x LQR's volume under the identical certificate,
+and 60x the best LQR. Each bracket ends in a genuine counterexample, so these are close to the
+true limits under this certificate. On the zero-velocity slice, the certified approach reaches
+about 6 m along the corridor, against about 2 m for LQR.
+
+LQR's limit is structural: it ignores the corridor and lets lateral velocity carry it out near
+the port. In rollouts from the learned controller's certified set, LQR leaves the corridor 1% of
+the time under adversarial disturbance, and the learned controller never does. From LQR's own
+certified set, the learned controller docks faster (median 80 s vs 106 s) for about the same
+delta-v.
+
+One verifier change mattered more than anything else. In the first pass, 98% of undecided
+boxes failed the corridor check on boxes straddling the corridor boundary. Checking the
+discrete-barrier form g(x+) - lambda g(x) <= 0 is sound for states in the corridor and keeps the
+correlation between x and x+. It raised the learned controller's certified level from 0.40 to
+2.65, and LQR's from 0.18 to 0.25.
 
 ## 5. Limitations
 
-- **Small certified sets.** About 2.5 m of approach at zero velocity. The interesting region
-  (tens of metres) is not certified yet. Two things block it: verifier throughput, and the
-  fixed LQR V, which stops decreasing near V = 32 for any controller.
+- **Certified sets cover the last few metres.** About 6 m of approach at zero velocity, which
+  is 1.3% of the box. The fixed LQR-shaped V stops decreasing near V = 32 for any controller, and
+  the learned controller has a genuine counterexample at 3.46. Covering tens of metres needs a
+  learned certificate shape.
 - **Linear CW, planar, discrete time.** No attitude coupling, out-of-plane motion, navigation
   error or actuator dynamics. The certificate covers the ZOH map.
 - **Additive acceleration disturbance only.** Thrust-direction and magnitude errors are not
   modelled.
-- **Budget-limited levels are inconclusive.** The true certifiable levels may be higher for
-  both controllers. The learned controller's gap to its sampled limit is the largest.
+- **Brackets.** Each result is a [verified, counterexample] bracket from a bisection, not an
+  exact maximum.
 
 ## 6. Next steps
 
-1. Spend verification compute where it binds. Profile which condition leaves boxes undecided
-   and give the corridor rows alpha-CROWN. The learned set should grow toward its sampled
-   limit.
+1. Fine-tune the policy on the verifier's counterexamples at 3.46 to push its level toward
+   the fixed V's decrease limit (about 32).
 2. Learn the certificate: replace the fixed ellipsoid with a piecewise-quadratic V elongated
    along the approach axis, so the certified set can cover tens of metres.
 3. Add an approach-speed limit near the port and a multiplicative thrust error. Both stay

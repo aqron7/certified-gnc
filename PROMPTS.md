@@ -7,7 +7,7 @@
    counterexample at a large one).
 2. **LQR baseline (done, results/main.md).** Certify LQR for an r sweep with
    identical budgets, uncontended. Best r is the baseline.
-3. **Learned controller (done: 4.1x LQR certified volume).** Train with `crdv.train`, certify with `crdv.run_cert --controller
+3. **Learned controller (done: 61x LQR certified volume).** Train with `crdv.train`, certify with `crdv.run_cert --controller
    neural`, same budget. If the top level fails, fine-tune on verifier counterexamples.
 4. **Evaluation (done).** Rollouts from 1000 states of each certified set and of B ∩ C under worst-case
    (bang-bang adversarial) and random disturbances: corridor violations, docking time, delta-v.

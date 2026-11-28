@@ -4,32 +4,32 @@
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 96.0,
-    "delta_v_mean_mps": 0.07648719335591847
+    "time_to_E_median_s": 106.0,
+    "delta_v_mean_mps": 0.08429374927877223
   },
   "LQR | start: LQR set | w: random": {
     "n": 1000,
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 92.0,
-    "delta_v_mean_mps": 0.05532194606436622
+    "time_to_E_median_s": 104.0,
+    "delta_v_mean_mps": 0.06340478274387215
   },
   "LQR | start: neural set | w: adversarial": {
     "n": 1000,
-    "corridor_violations": 0.0,
+    "corridor_violations": 0.01,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 118.0,
-    "delta_v_mean_mps": 0.09878538311599562
+    "time_to_E_median_s": 222.0,
+    "delta_v_mean_mps": 0.2116128294757362
   },
   "LQR | start: neural set | w: random": {
     "n": 1000,
-    "corridor_violations": 0.0,
+    "corridor_violations": 0.01,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 116.0,
-    "delta_v_mean_mps": 0.0776686420335416
+    "time_to_E_median_s": 230.0,
+    "delta_v_mean_mps": 0.1909360614836548
   },
   "LQR | start: B \u2229 C set | w: adversarial": {
     "n": 1000,
@@ -52,32 +52,32 @@
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 70.0,
-    "delta_v_mean_mps": 0.08050646084056487
+    "time_to_E_median_s": 80.0,
+    "delta_v_mean_mps": 0.08914710185362358
   },
   "neural | start: LQR set | w: random": {
     "n": 1000,
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 70.0,
-    "delta_v_mean_mps": 0.060911615812533015
+    "time_to_E_median_s": 80.0,
+    "delta_v_mean_mps": 0.06956850737932195
   },
   "neural | start: neural set | w: adversarial": {
     "n": 1000,
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 88.0,
-    "delta_v_mean_mps": 0.10477020802414871
+    "time_to_E_median_s": 202.0,
+    "delta_v_mean_mps": 0.227160045766916
   },
   "neural | start: neural set | w: random": {
     "n": 1000,
     "corridor_violations": 0.0,
     "box_exits": 0.0,
     "reached_E": 1.0,
-    "time_to_E_median_s": 92.0,
-    "delta_v_mean_mps": 0.08460403490822929
+    "time_to_E_median_s": 210.0,
+    "delta_v_mean_mps": 0.20652633014977667
   },
   "neural | start: B \u2229 C set | w: adversarial": {
     "n": 1000,
