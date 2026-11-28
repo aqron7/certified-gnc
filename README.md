@@ -7,7 +7,7 @@ attraction (Lyapunov certificate checked by bound propagation with auto_LiRPA / 
 - CLAUDE.md: rules for building with Claude Code
 - PROMPTS.md: build order
 
-Status: M1 done (dynamics, PD baseline, tests). Next: Prompt 2 (verifier on the PD baseline).
+Status: complete. Results in results/main.md, write-up in docs/report.md. Learned controller certified (0.5 rho_box) but below LQR (0.828).
 
     pip install -e ".[dev]"
     python -m pytest -q

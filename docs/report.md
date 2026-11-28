@@ -68,7 +68,19 @@ reported level.
 
 Results table with commit and config: results/main.md. Figure: results/roa_slices.png.
 
-LEARNED_RESULTS_PARAGRAPH
+| Controller | certified rho / rho_box | certified volume / box volume |
+|---|---|---|
+| PD | 0.281 | 6.7e-5 |
+| LQR | 0.828 | 1.02e-2 |
+| LQR + neural residual (same LQR V) | 0.500 | 2.25e-3 |
+
+The learned controller is certified on a nontrivial set, about 33 times the PD volume, but about
+4.5 times smaller than LQR. The levels 0.5625, 0.625 and 0.75 of rho_box were inconclusive
+within the budget. The full level 1.0 has a genuine counterexample. With V fixed to LQR's own
+Lyapunov matrix, the certificate is tuned to LQR, and the neural residual mostly adds bound
+looseness. Beating LQR here would need a certificate shaped to the learned policy, which did not
+verify (section 4). The headline goal of a larger certified region than the best baseline is
+therefore not met for this plant.
 
 Empirical behaviour (1000 uniform initial states in B, 60 s rollouts) is in results/rollouts.json.
 All three controllers settle from 100% of sampled states:
