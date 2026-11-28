@@ -1,0 +1,98 @@
+{
+  "LQR | start: LQR set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 96.0,
+    "delta_v_mean_mps": 0.07648719335591847
+  },
+  "LQR | start: LQR set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 92.0,
+    "delta_v_mean_mps": 0.05532194606436622
+  },
+  "LQR | start: neural set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 118.0,
+    "delta_v_mean_mps": 0.09878538311599562
+  },
+  "LQR | start: neural set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 116.0,
+    "delta_v_mean_mps": 0.0776686420335416
+  },
+  "LQR | start: B \u2229 C set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.006,
+    "box_exits": 0.019,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 428.0,
+    "delta_v_mean_mps": 0.5003281369047037
+  },
+  "LQR | start: B \u2229 C set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.005,
+    "box_exits": 0.019,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 442.0,
+    "delta_v_mean_mps": 0.4835606011473617
+  },
+  "neural | start: LQR set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 70.0,
+    "delta_v_mean_mps": 0.08050646084056487
+  },
+  "neural | start: LQR set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 70.0,
+    "delta_v_mean_mps": 0.060911615812533015
+  },
+  "neural | start: neural set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 88.0,
+    "delta_v_mean_mps": 0.10477020802414871
+  },
+  "neural | start: neural set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.0,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 92.0,
+    "delta_v_mean_mps": 0.08460403490822929
+  },
+  "neural | start: B \u2229 C set | w: adversarial": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.025,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 386.0,
+    "delta_v_mean_mps": 0.5513831615282413
+  },
+  "neural | start: B \u2229 C set | w: random": {
+    "n": 1000,
+    "corridor_violations": 0.0,
+    "box_exits": 0.025,
+    "reached_E": 1.0,
+    "time_to_E_median_s": 394.0,
+    "delta_v_mean_mps": 0.5379137366227869
+  }
+}

@@ -9,7 +9,13 @@ baseline.
 - SPEC.md: problem, certificate, what is new, modules
 - CLAUDE.md: rules for building with Claude Code
 - PROMPTS.md: build order and status
-- results/: certified numbers with commit and config
+- results/main.md: certified numbers with commit and config
+- docs/report.md: write-up
+
+Result: under an identical robust certificate, the learned controller certifies 4.1x the volume
+of LQR (2.8x the best LQR in an r sweep). It also never left the corridor in adversarial
+rollouts, where LQR did 0.6% of the time. Certified sets are still small (near the port);
+see the limitations in docs/report.md.
 
     pip install -e ".[dev,verify]"
     python -m pytest -q
