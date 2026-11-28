@@ -55,11 +55,11 @@ def plot_slices(sets, lo, hi, path, pairs=((0, 3), (1, 4), (0, 1))):
     fig, axes = plt.subplots(1, len(pairs), figsize=(5 * len(pairs), 4.5))
     for ax, (i, j) in zip(axes, pairs):
         A, B, X = slice_grid(lo, hi, i, j)
-        for label, V, rho in sets:
+        for k, (label, V, rho) in enumerate(sets):
             with torch.no_grad():
                 Z = V(X).reshape(A.shape)
-            cs = ax.contour(A.numpy(), B.numpy(), Z.numpy(), levels=[rho])
-            cs.collections[0].set_label(label) if hasattr(cs, "collections") else None
+            ax.contour(A.numpy(), B.numpy(), Z.numpy(), levels=[rho], colors=[f"C{k}"],
+                       linewidths=2)
         ax.set_xlabel(names[i])
         ax.set_ylabel(names[j])
         ax.set_title(f"certified sets, slice ({names[i]}, {names[j]})")

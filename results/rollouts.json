@@ -1,0 +1,17 @@
+{
+  "PD": {
+    "settled_fraction": 1.0,
+    "settle_time_median_s": 22.85,
+    "effort_mean": 1.2786957569655129
+  },
+  "LQR": {
+    "settled_fraction": 1.0,
+    "settle_time_median_s": 19.950000000000003,
+    "effort_mean": 1.3491902832358968
+  },
+  "LQR + neural": {
+    "settled_fraction": 1.0,
+    "settle_time_median_s": 20.8,
+    "effort_mean": 1.362862290080269
+  }
+}
