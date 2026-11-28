@@ -12,7 +12,7 @@ import time
 
 import torch
 
-from .lqr import LinearPolicy, dlqr
+from .lqr import LinearPolicy
 from .setup import build, load
 from .verify import bisect, verify_level
 from .volume import certified_fraction
@@ -20,12 +20,7 @@ from .volume import certified_fraction
 
 def policy_for(args, prob):
     if args.controller == "lqr":
-        K = prob.K
-        if args.r is not None:
-            q = prob.cfg["lqr"]
-            Qx = torch.diag(torch.tensor([q["q_pos"]] * 2 + [q["q_vel"]] * 2, dtype=torch.float64))
-            K = dlqr(prob.plant.Ad, prob.plant.Bd, Qx, args.r * torch.eye(2, dtype=torch.float64))
-        return LinearPolicy(K).double(), {"r": args.r or prob.cfg["lqr"]["r"]}
+        return LinearPolicy(prob.K).double(), {"r": prob.cfg["lqr"]["r"]}
     from .models import load_controller
     return load_controller(args.checkpoint).double(), {"checkpoint": args.checkpoint}
 
@@ -48,7 +43,8 @@ def main():
     ap.add_argument("--config", default="configs/docking.yaml")
     ap.add_argument("--controller", choices=["lqr", "neural"], default="lqr")
     ap.add_argument("--checkpoint", default=None)
-    ap.add_argument("--r", type=float, default=None, help="LQR control weight override")
+    ap.add_argument("--r", type=float, default=None,
+                    help="LQR control weight override; rebuilds K, A and P (each LQR gets its own V)")
     ap.add_argument("--iters", type=int, default=8)
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--max-boxes", type=int, default=5_000_000)
@@ -57,7 +53,10 @@ def main():
     ap.add_argument("--rho-lo", type=float, default=0.0, help="resume: known verified level")
     args = ap.parse_args()
     torch.manual_seed(0)
-    prob = build(load(args.config))
+    cfg = load(args.config)
+    if args.r is not None:
+        cfg["lqr"]["r"] = args.r
+    prob = build(cfg)
     pol, meta = policy_for(args, prob)
     rb = rho_box(prob)
     hi = args.rho_hi if args.rho_hi is not None else max_V(prob)
