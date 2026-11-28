@@ -66,3 +66,31 @@ def test_verifier_sound_on_small_level_and_finds_counterexample_on_large():
     # the counterexample is genuine: it is in S and violates something at some vertex
     x = big.counterexamples
     assert ((p.V(x) <= 5.0) & p.corridor.contains(x)).all()
+
+
+def test_barrier_combo_columns_and_soundness():
+    # combo = g(x+) - lam g(x); for x in C, combo <= 0 implies g(x+) <= 0
+    p = prob()
+    pol = LinearPolicy(p.K)
+    lams = (0.9, 0.98)
+    cert = RobustCertificate(p.plant, pol, p.V, p.A, p.P, p.corridor.G, p.corridor.h, p.kappa, lams)
+    x = torch.randn(4096, 4) * torch.tensor([2.0, 3.0, 0.05, 0.05])
+    out = cert(x)
+    L = layout(4, 2, 4, len(lams))
+    gx = out[:, L["gx"]]
+    assert out.shape[1] == L["vert"][-1]["combo"][-1].stop
+    for c in L["vert"]:
+        for k, cs in enumerate(c["combo"]):
+            assert torch.allclose(out[:, cs], out[:, c["g"]] - lams[k] * gx, atol=1e-12)
+            inC = (gx <= 0)
+            assert ((out[:, cs] <= 0) & inC <= (out[:, c["g"]] <= 0)).all()
+
+
+def test_verifier_with_barrier_combo_still_finds_counterexample():
+    p = prob()
+    pol = LinearPolicy(p.K)
+    args = (p.plant, pol, p.V, p.A, p.P, p.Q, p.corridor, p.lo, p.hi, p.delta)
+    assert verify_level(*args, 0.05, p.kappa, max_boxes=400_000, timeout=120,
+                        lambdas=(0.9, 0.98)).status == "verified"
+    assert verify_level(*args, 5.0, p.kappa, max_boxes=10_000, timeout=60,
+                        lambdas=(0.9, 0.98)).status == "counterexample"

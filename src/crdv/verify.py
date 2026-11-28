@@ -29,9 +29,16 @@ from torch import nn
 
 
 class RobustCertificate(nn.Module):
-    """x -> [V(x), corridor margins of x (m), then per vertex j: D_j, V(x+_j), x+_j (nx), G x+_j - h (m)]."""
+    """x -> [V(x), corridor margins of x (m), then per vertex j: D_j, V(x+_j), x+_j (nx), G x+_j - h (m),
+    then per vertex j and lambda_k: (G x+_j - h) - lambda_k (G x - h) (m)].
 
-    def __init__(self, plant, policy, V, A, P, G, h, kappa):
+    The last block is the discrete-barrier form of (corr): for x in C (G x <= h) and lambda >= 0,
+    (G x+ - h)_i <= lambda (G x - h)_i <= 0, so a nonpositive upper bound on it proves row i on the
+    whole box. Bounding the difference keeps the correlation between x and x+, which matters for
+    boxes straddling the corridor boundary. It is a sufficient check used alongside the direct one.
+    """
+
+    def __init__(self, plant, policy, V, A, P, G, h, kappa, lambdas=()):
         super().__init__()
         self.plant, self.policy, self.V = plant, policy, V
         self.register_buffer("A", A.double())
@@ -40,6 +47,8 @@ class RobustCertificate(nn.Module):
         self.register_buffer("h", h.double())
         self.register_buffer("Wv", plant.w_vertices())
         self.kappa = kappa
+        self.lambdas = tuple(float(l) for l in lambdas)
+        assert all(l >= 0 for l in self.lambdas)
 
     def forward(self, x):
         u = self.policy(x)
@@ -47,24 +56,31 @@ class RobustCertificate(nn.Module):
         base = x @ self.plant.Ad.T + a @ self.plant.Bd.T
         ax = x @ self.A.T
         v = self.V(x).reshape(-1, 1)
-        outs = [v, x @ self.G.T - self.h]
+        gx = x @ self.G.T - self.h
+        outs = [v, gx]
+        combos = []
         for j in range(self.Wv.shape[0]):
             xn = base + self.Wv[j] @ self.plant.Bd.T
             n = xn - ax
             pn = n @ self.P
             D = 2 * (ax * pn).sum(-1) + (n * pn).sum(-1) + self.kappa * v.reshape(-1)
-            outs += [D.reshape(-1, 1), self.V(xn).reshape(-1, 1), xn, xn @ self.G.T - self.h]
-        return torch.cat(outs, dim=-1)
+            gn = xn @ self.G.T - self.h
+            outs += [D.reshape(-1, 1), self.V(xn).reshape(-1, 1), xn, gn]
+            combos += [gn - lam * gx for lam in self.lambdas]
+        return torch.cat(outs + combos, dim=-1)
 
 
-def layout(nx: int, m: int, nv: int):
+def layout(nx: int, m: int, nv: int, nl: int = 0):
     """Column indices of RobustCertificate outputs."""
     per = 2 + nx + m
     base = 1 + m
+    tail = base + nv * per
     cols = []
     for j in range(nv):
         o = base + j * per
-        cols.append(dict(D=o, Vn=o + 1, xn=slice(o + 2, o + 2 + nx), g=slice(o + 2 + nx, o + per)))
+        combo = [slice(tail + (j * nl + k) * m, tail + (j * nl + k + 1) * m) for k in range(nl)]
+        cols.append(dict(D=o, Vn=o + 1, xn=slice(o + 2, o + 2 + nx), g=slice(o + 2 + nx, o + per),
+                         combo=combo))
     return dict(V=0, gx=slice(1, 1 + m), vert=cols)
 
 
@@ -101,7 +117,7 @@ def violations(out, x, rho, lo, hi, delta, qd, nx, m, nv):
 
 def verify_level(plant, policy, V, A, P, Q, corridor, lo, hi, delta, rho, kappa,
                  max_boxes=5_000_000, batch=8192, min_rel_width=1 / 4096, n_samples=200_000,
-                 timeout=900.0, seed=0, method="CROWN") -> Result:
+                 timeout=900.0, seed=0, method="CROWN", lambdas=()) -> Result:
     from auto_LiRPA import BoundedModule, BoundedTensor
     from auto_LiRPA.perturbations import PerturbationLpNorm
 
@@ -109,9 +125,9 @@ def verify_level(plant, policy, V, A, P, Q, corridor, lo, hi, delta, rho, kappa,
     dt = torch.float64
     lo, hi, delta = lo.to(dt), hi.to(dt), delta.to(dt)
     qd = Q.diagonal().to(dt)
-    cert = RobustCertificate(plant, policy, V, A, P, corridor.G, corridor.h, kappa).to(dt)
+    cert = RobustCertificate(plant, policy, V, A, P, corridor.G, corridor.h, kappa, lambdas).to(dt)
     nx, m, nv = lo.numel(), corridor.G.shape[0], plant.w_vertices().shape[0]
-    L = layout(nx, m, nv)
+    L = layout(nx, m, nv, len(cert.lambdas))
 
     # search box: B intersected with the bounding box of the ellipsoid {V <= rho}
     hw = torch.sqrt(rho * torch.linalg.inv(P.to(dt)).diagonal())
@@ -145,7 +161,10 @@ def verify_level(plant, policy, V, A, P, Q, corridor, lo, hi, delta, rho, kappa,
             ok = torch.ones_like(outside)
             for c in L["vert"]:
                 ok &= (lb[:, c["xn"]] >= lo).all(1) & (ub[:, c["xn"]] <= hi).all(1)
-                ok &= (ub[:, c["g"]] <= 0).all(1)
+                row_ok = ub[:, c["g"]] <= 0
+                for cs in c["combo"]:
+                    row_ok |= ub[:, cs] <= 0
+                ok &= row_ok.all(1)
                 ok &= (ub[:, c["D"]] <= xqx_min) | (inner & (ub[:, c["Vn"]] <= rho))
             todo = ~(outside | ok)
             if not todo.any():

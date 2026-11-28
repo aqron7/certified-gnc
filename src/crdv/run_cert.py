@@ -63,13 +63,15 @@ def main():
     t0 = time.time()
     fn = lambda rho: verify_level(prob.plant, pol, prob.V, prob.A, prob.P, prob.Q, prob.corridor,
                                   prob.lo, prob.hi, prob.delta, rho, prob.kappa,
-                                  max_boxes=args.max_boxes, timeout=args.timeout)
+                                  max_boxes=args.max_boxes, timeout=args.timeout,
+                                  lambdas=prob.cfg.get("verify", {}).get("corridor_lambdas", ()))
     best, hist = bisect(fn, hi, args.iters, rho_lo=args.rho_lo, try_top=args.rho_lo == 0,
                         log=lambda s: print(s, flush=True))
     frac, ci = certified_fraction(prob, best) if best > 0 else (0.0, (0.0, 0.0))
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True,
                             text=True).stdout.strip()
     print(json.dumps({"controller": args.controller, **meta, "rho": best, "rho_box": rb,
+                      "corridor_lambdas": prob.cfg.get("verify", {}).get("corridor_lambdas", []),
                       "volume_fraction": frac, "ci95": ci, "config": args.config,
                       "commit": commit, "seconds": round(time.time() - t0, 1),
                       "attempts": [(h.rho, h.status, h.boxes, round(h.seconds, 1)) for h in hist]}))
