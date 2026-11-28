@@ -5,3 +5,4 @@ checkpoints/
 *.pt
 results/*.log
 .pytest_cache/
+results/*.out
