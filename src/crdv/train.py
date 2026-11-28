@@ -89,13 +89,16 @@ def pgd(prob, pi, x, rho, margins, steps, lr):
     return x.detach()
 
 
-def train(cfg, out, log_path):
+def train(cfg, out, log_path, init=None):
     torch.manual_seed(cfg["train"]["seed"])
     gen = torch.Generator().manual_seed(cfg["train"]["seed"])
     tc = cfg["train"]
     prob = build(cfg)
     scale = (prob.hi - prob.lo) / 2
     pi = NeuralController(prob.K, scale, cfg["u_max"], tc["hidden"])
+    if init is not None:
+        ck = torch.load(init, weights_only=False)
+        pi.load_state_dict(ck["state"])
     opt = torch.optim.Adam(pi.parameters(), lr=tc["lr"])
     rho = tc["rho_start"]
     margins = tc["margins"]
@@ -139,12 +142,18 @@ def main():
     ap.add_argument("--out", default="checkpoints/neural.pt")
     ap.add_argument("--log", default="runs/train.csv")
     ap.add_argument("--steps", type=int, default=None)
+    ap.add_argument("--init", default=None, help="start from this checkpoint")
+    ap.add_argument("--rho-start", type=float, default=None)
+    ap.add_argument("--lr", type=float, default=None)
     args = ap.parse_args()
     cfg = load(args.config)
     if args.steps is not None:
         cfg["train"]["steps"] = args.steps
+    for k in ["rho_start", "lr"]:
+        if getattr(args, k) is not None:
+            cfg["train"][k] = getattr(args, k)
     torch.set_default_dtype(torch.float32)
-    train(cfg, args.out, args.log)
+    train(cfg, args.out, args.log, init=args.init)
 
 
 if __name__ == "__main__":

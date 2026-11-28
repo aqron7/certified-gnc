@@ -44,7 +44,12 @@ Certified map: x+ = Ad x + Bd (sat(pi(x)) + w), with the exact zero-order-hold d
 
 Corridor (a velocity-augmented linear barrier with look-ahead k):
 
-    +-(px + k vx) - c (py + k vy) <= x0,   c = tan(30 deg), x0 = 1 m, k = 8 s      (G x <= h)
+    +-(px + k vx) - c (py + k vy) <= x0,   c = tan(30 deg), x0 = 1 m, k = 15 s     (G x <= h)
+
+Choosing k: on the barrier boundary, invariance needs the commanded acceleration to cancel the
+closing rate within the look-ahead, |v| <= k u_max. So k >= v_max / u_max = 12.5 s. With k = 8 s
+the corridor contained states that no controller can keep inside; this was found from the
+learned controller's first counterexamples.
 
 Set: S_rho = {x in B : G x <= h, x^T P x <= rho}, with P from A^T P A - P = -Q. Here A is the
 unsaturated LQR closed loop and Q = diag(1 / scale^2). The same P is used for every controller.

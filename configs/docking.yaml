@@ -9,7 +9,7 @@ box:                 # verified state box B
 corridor:
   x0: 1.0            # half-width at the port
   half_angle_deg: 30.0
-  lookahead: 8.0     # k in s
+  lookahead: 15.0    # k in s; must exceed v_max / u_max = 12.5 s so the barrier is enforceable
 terminal:            # E = {|x_i| <= delta_i}: decrease not required inside
   delta: [0.25, 0.25, 0.02, 0.02]
 lqr:
@@ -22,10 +22,10 @@ train:
   seed: 0
   hidden: [32, 32]
   lr: 0.001
-  steps: 6000
+  steps: 20000
   batch: 4096
   rho_start: 0.3
-  rho_max: 40.0
+  rho_max: 30.0       # above ~31 the fixed V itself fails decrease (both controllers)
   grow: 1.25
   grow_tol: 0.0
   check_every: 50

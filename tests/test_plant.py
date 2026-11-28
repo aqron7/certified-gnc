@@ -44,3 +44,14 @@ def test_corridor_geometry():
     outside = torch.tensor([[1.1, 0.0, 0.0, 0.0], [0.0, -3.0, 0.0, 0.0], [0.5, 0.0, 0.2, 0.0]])
     assert c.contains(inside).all()
     assert not c.contains(outside).any()
+
+
+def test_eval_rollout_metrics_shapes():
+    from crdv.eval import rollout_metrics
+    from crdv.lqr import LinearPolicy
+    from crdv.setup import build, load
+    p = build(load("configs/docking.yaml"))
+    x0 = torch.tensor([[0.0, 5.0, 0.0, 0.0], [0.1, 0.1, 0.0, 0.0]])
+    m, tr = rollout_metrics(p, LinearPolicy(p.K), x0, 50, "adversarial")
+    assert tr.shape == (51, 2, 4)
+    assert 0.0 <= m["corridor_violations"] <= 1.0 and m["n"] == 2
