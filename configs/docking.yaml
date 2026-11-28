@@ -1,0 +1,39 @@
+# Planar CW final approach, V-bar docking. Units: m, s, m/s, m/s^2.
+n: 0.0011            # mean motion (about 400 km LEO)
+dt: 2.0
+u_max: 0.02          # per-axis thrust acceleration limit
+w_max: 0.00003       # per-axis bounded unmodelled acceleration (drag, J2, plume): 0.15% of u_max
+box:                 # verified state box B
+  lo: [-10.0, -2.0, -0.25, -0.25]
+  hi: [10.0, 30.0, 0.25, 0.25]
+corridor:
+  x0: 1.0            # half-width at the port
+  half_angle_deg: 30.0
+  lookahead: 8.0     # k in s
+terminal:            # E = {|x_i| <= delta_i}: decrease not required inside
+  delta: [0.25, 0.25, 0.02, 0.02]
+lqr:
+  q_pos: 1.0
+  q_vel: 10000.0
+  r: 1000000.0
+lyapunov_q_scale: [10.0, 30.0, 0.25, 0.25]   # Q = diag(1 / scale^2) in A^T P A - P = -Q
+kappa: 0.0005
+train:
+  seed: 0
+  hidden: [32, 32]
+  lr: 0.001
+  steps: 6000
+  batch: 4096
+  rho_start: 0.3
+  rho_max: 40.0
+  grow: 1.25
+  grow_tol: 0.0
+  check_every: 50
+  check_points: 50000
+  pgd_every: 10
+  pgd_points: 1024
+  pgd_steps: 10
+  pgd_lr: 0.01
+  replay: 8192
+  w_reg: 1.0e-6
+  margins: {dec: 0.02, term: 0.02, corr: 0.02, box: 0.005}

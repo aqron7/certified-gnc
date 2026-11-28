@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crdv"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["torch", "pyyaml", "numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib"]
+verify = ["auto_LiRPA"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
