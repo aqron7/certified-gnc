@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--max-boxes", type=int, default=30_000_000)
     ap.add_argument("--rho-lo", type=float, default=0.0)
+    ap.add_argument("--rho-hi", type=float, default=None,
+                    help="resume: known failing level (default rho_box, tried first)")
     args = ap.parse_args()
     ck = torch.load(args.checkpoint, weights_only=False)
     cfg = ck["cfg"]
@@ -46,8 +48,9 @@ def main():
     rho_box = float((hi ** 2 / torch.linalg.inv(P).diagonal()).min())
     kappa = cfg.get("kappa", 0.001)
     t0 = time.time()
-    lo_r, hi_r, best, attempts = args.rho_lo, rho_box, args.rho_lo, []
-    rho = hi_r
+    resume = args.rho_hi is not None
+    lo_r, hi_r, best, attempts = args.rho_lo, (args.rho_hi if resume else rho_box), args.rho_lo, []
+    rho = (lo_r + hi_r) / 2 if resume else hi_r
     for k in range(args.iters):
         r = verify_level(step, V, lo, hi, rho, kappa=kappa, timeout=args.timeout,
                          max_boxes=args.max_boxes,
@@ -58,7 +61,7 @@ def main():
               f"{r.seconds:.1f}s", flush=True)
         if r.ok:
             best, lo_r = rho, rho
-            if k == 0:
+            if k == 0 and not resume:
                 break
         else:
             hi_r = rho
